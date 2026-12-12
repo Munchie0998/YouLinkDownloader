@@ -25,7 +25,7 @@ try:
 except ImportError:
     raise SystemExit("Missing dependency. Run:  pip install flask yt-dlp")
 
-BASE = Path(__file__).parent
+BASE = Path(__file__).resolve().parent
 WORK = Path(tempfile.gettempdir()) / "ytsite_downloads"
 WORK.mkdir(exist_ok=True)
 
@@ -91,8 +91,22 @@ def run(jid, url, quality):
 
 
 @app.get("/")
+@app.get("/index.html")
 def index():
+    if not (BASE / "index.html").is_file():
+        return ("index.html was not found next to server.py.\n"
+                f"Looked in: {BASE}\n"
+                "Put index.html in the same folder as server.py and restart.", 500,
+                {"Content-Type": "text/plain; charset=utf-8"})
     return send_from_directory(BASE, "index.html")
+
+
+@app.errorhandler(404)
+def not_found(e):
+    # Any wrong address (that isn't an API call) just opens the main page.
+    if request.path.startswith("/api/"):
+        return jsonify(error="Not found."), 404
+    return index()
 
 
 @app.get("/api/config")
