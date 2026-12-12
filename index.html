@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>youlinkdownloader</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 84'%3E%3Crect width='120' height='84' rx='22' fill='%23ff2b2b'/%3E%3Cpath d='M48 24v36l34-18z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #050506;
+    --chalk: #f1efe8;
+    --dim: #a09d95;
+    --red: #ff2b2b;
+    --red-d: #d61b1b;
+    --ok: #7ee2a0;
+    --bad: #ff9a8f;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; background: var(--bg); }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body {
+    margin: 0; background: var(--bg); color: var(--chalk);
+    font-family: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible { outline: 2px dashed var(--chalk); outline-offset: 4px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* ---------- top bar ---------- */
+  .top { position: absolute; z-index: 5; top: 20px; left: 26px; right: 26px; display: flex; align-items: center; justify-content: space-between; }
+  .mark { display: block; width: 44px; }
+  .mark svg { display: block; width: 100%; height: auto; filter: url(#rough); }
+  .toplink { color: var(--chalk); text-decoration: none; font-weight: 600; font-size: 15px; position: relative; padding: 8px 4px; }
+  .toplink::after { content: ""; position: absolute; left: 0; right: 0; bottom: 3px; height: 2px; background: var(--chalk); filter: url(#rough); opacity: .8; }
+  .toplink:hover::after { background: var(--red); opacity: 1; }
+
+  /* ---------- hero ---------- */
+  .hero {
+    position: relative; min-height: 100vh; min-height: 100svh; overflow: hidden; text-align: center;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+    padding: 90px 20px 60px;
+    background: radial-gradient(55% 45% at 50% 34%, rgba(255,43,43,.11), transparent 72%);
+  }
+  #fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .stack { position: relative; width: 100%; display: flex; flex-direction: column; align-items: center; }
+
+  .title { margin: 0 0 6px; line-height: 0; transition: transform .25s ease-out; will-change: transform; }
+  .title canvas { display: block; max-width: 100%; }
+  .lead { margin: 4px 0 22px; font-size: 17px; color: var(--dim); max-width: 460px; line-height: 1.45; }
+
+  /* rough hand-drawn boxes: the border lives on a pseudo-element so text stays crisp */
+  .rough { position: relative; }
+  .rough::before {
+    content: ""; position: absolute; inset: 0; border: 2px solid var(--chalk); border-radius: 16px;
+    filter: url(#rough); pointer-events: none; transition: border-color .15s, background .15s;
+  }
+
+  .field { display: flex; align-items: center; width: min(580px, 100%); padding: 6px 8px 6px 22px; }
+  .field:focus-within::before { border-color: var(--red); }
+  .field input {
+    flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; color: var(--chalk);
+    font: inherit; font-size: 18px; padding: 12px 0;
+  }
+  .field input::placeholder { color: #6f6d66; }
+  .paste {
+    position: relative; font: inherit; font-size: 15px; font-weight: 600; color: var(--chalk);
+    background: transparent; border: 0; padding: 10px 20px; cursor: pointer;
+  }
+  .paste::before { content: ""; position: absolute; inset: 0; border: 1.5px solid var(--dim); border-radius: 12px; filter: url(#rough); }
+  .paste:hover::before { border-color: var(--chalk); }
+
+  .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; border: 0; margin: 18px 0 0; padding: 0; }
+  .chips label { position: relative; cursor: pointer; }
+  .chips input { position: absolute; opacity: 0; inset: 0; }
+  .chips span { position: relative; display: block; padding: 9px 18px; font-size: 15px; font-weight: 600; color: var(--dim); transition: color .15s; }
+  .chips span::before { content: ""; position: absolute; inset: 0; border: 1.5px solid #55534d; border-radius: 12px; filter: url(#rough); transition: .15s; }
+  .chips label:hover span { color: var(--chalk); }
+  .chips input:checked + span { color: #fff; }
+  .chips input:checked + span::before { background: var(--red); border-color: var(--red); }
+  .chips input:focus-visible + span { outline: 2px dashed var(--chalk); outline-offset: 4px; border-radius: 12px; }
+
+  .go {
+    position: relative; margin-top: 22px; font: inherit; font-size: 20px; font-weight: 700; color: #fff;
+    background: transparent; border: 0; padding: 17px 54px; cursor: pointer; transition: transform .15s;
+  }
+  .go::before { content: ""; position: absolute; inset: 0; background: var(--red); border-radius: 16px; filter: url(#rough); transition: background .15s; }
+  .go span { position: relative; }
+  .go:hover:not(:disabled)::before { background: var(--red-d); }
+  .go:hover:not(:disabled) { transform: rotate(-1deg) scale(1.03); }
+  .go:disabled { opacity: .6; cursor: default; }
+
+  .bar { width: min(420px, 80%); height: 6px; margin-top: 20px; display: none; position: relative; }
+  .bar.on { display: block; }
+  .bar::before { content: ""; position: absolute; inset: 0; border-radius: 99px; background: #26252a; filter: url(#rough); }
+  .bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--red); border-radius: 99px; filter: url(#rough); transition: width .4s; }
+  .bar.busy i { width: 35%; animation: slide 1.2s ease-in-out infinite; }
+  @keyframes slide { from { left: -35%; } to { left: 100%; } }
+  @media (prefers-reduced-motion: reduce) { .bar.busy i { animation: none; width: 100%; opacity: .5; } }
+
+  #msg { min-height: 22px; margin: 14px 0 0; font-size: 15px; color: #cfccc3; overflow-wrap: anywhere; max-width: 560px; }
+  #msg.ok { color: var(--ok); }
+  #msg.bad { color: var(--bad); }
+  .cap { margin: 6px 0 0; font-size: 13px; color: #77746d; max-width: 520px; }
+
+  .chev { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); color: var(--dim); padding: 6px; }
+  .chev svg { width: 22px; height: 22px; display: block; animation: bob 2s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(5px); } }
+  @media (prefers-reduced-motion: reduce) { .chev svg { animation: none; } }
+
+  /* ---------- how it works ---------- */
+  .how { max-width: 720px; margin: 0 auto; padding: 96px 24px 120px; }
+  .how h2 { font-size: clamp(30px, 5vw, 44px); letter-spacing: -.02em; margin: 0 0 30px; }
+  .how ol { list-style: none; margin: 0 0 34px; padding: 0; display: grid; gap: 22px; }
+  .how li { display: grid; grid-template-columns: 44px 1fr; gap: 14px; align-items: start; font-size: 17px; line-height: 1.5; color: #cfccc3; }
+  .how li b { position: relative; display: grid; place-items: center; width: 38px; height: 38px; font-size: 16px; color: #fff; }
+  .how li b::before { content: ""; position: absolute; inset: 0; border: 2px solid var(--chalk); border-radius: 50%; filter: url(#rough); }
+  .how li strong { color: #fff; }
+  .how p { color: var(--dim); font-size: 15px; line-height: 1.6; margin: 0 0 12px; }
+  #note { color: #f0c36a; }
+
+  @media (max-width: 560px) {
+    .top { left: 16px; right: 16px; }
+    .go { padding: 16px 44px; }
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <filter id="rough" x="-5%" y="-20%" width="110%" height="140%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="7" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="3.5"/>
+  </filter>
+</svg>
+
+<section class="hero" id="top">
+  <canvas id="fx" aria-hidden="true"></canvas>
+
+  <header class="top">
+    <a class="mark" href="#top" aria-label="Top of page">
+      <svg viewBox="0 0 120 84" aria-hidden="true"><rect width="120" height="84" rx="22" fill="#ff2b2b"/><path d="M48 24v36l34-18z" fill="#fff"/></svg>
+    </a>
+    <a class="toplink" href="#how">How it works</a>
+  </header>
+
+  <div class="stack">
+    <h1 class="title" id="title"><span class="sr">youlinkdownloader</span><canvas id="tc" aria-hidden="true"></canvas></h1>
+    <p class="lead">Paste a YouTube link, pick a quality, and save the video.</p>
+
+    <div class="field rough">
+      <label class="sr" for="url">Video link</label>
+      <input id="url" type="url" placeholder="Paste a YouTube link here" autocomplete="off">
+      <button class="paste" id="paste" type="button">Paste</button>
+    </div>
+
+    <fieldset class="chips">
+      <legend class="sr">Quality</legend>
+      <label><input type="radio" name="q" value="0" checked><span>Best</span></label>
+      <label><input type="radio" name="q" value="1"><span>1080p</span></label>
+      <label><input type="radio" name="q" value="2"><span>720p</span></label>
+      <label><input type="radio" name="q" value="3"><span>480p</span></label>
+      <label><input type="radio" name="q" value="4"><span>Audio only</span></label>
+    </fieldset>
+
+    <button class="go" id="go" type="button"><span>Download</span></button>
+
+    <div class="bar" id="bar"><i></i></div>
+    <p id="msg" role="status" aria-live="polite"></p>
+    <p class="cap">Saved to your Downloads folder. Only download videos you have the right to.</p>
+  </div>
+
+  <a class="chev" href="#how" aria-label="How it works">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg>
+  </a>
+</section>
+
+<section class="how" id="how">
+  <h2>How it works</h2>
+  <ol>
+    <li><b>1</b><span><strong>Paste the link.</strong> Copy the address of a YouTube video and paste it into the box.</span></li>
+    <li><b>2</b><span><strong>Pick a quality.</strong> Choose the best available, a size limit, or audio only.</span></li>
+    <li><b>3</b><span><strong>Press Download.</strong> The video is prepared on your computer, then your browser saves it.</span></li>
+  </ol>
+  <p>This page talks to a small program running on your own computer, so keep the server window open while you use it.</p>
+  <p id="note"></p>
+</section>
+
+<script>
+const $ = id => document.getElementById(id);
+const url = $("url"), go = $("go"), bar = $("bar"), msg = $("msg");
+const quality = () => Number(document.querySelector('input[name="q"]:checked').value);
+
+/* ---------- downloader logic ---------- */
+function say(text, kind) { msg.textContent = text; msg.className = kind || ""; }
+
+fetch("/api/config").then(r => r.json()).then(c => {
+  if (!c.ffmpeg) $("note").textContent = "ffmpeg isn’t installed, so video quality is limited and audio downloads as M4A. Install ffmpeg for HD and MP3.";
+}).catch(() => { offline(); });
+
+/* On GitHub Pages there is no server, so explain how to run the app locally. */
+function offline() {
+  go.disabled = true;
+  say("No downloader server found. Downloading needs the small local app. See “How it works” below.", "bad");
+  $("note").textContent = "This page is hosted on GitHub Pages, which can only show the interface. To download videos, get the project from its GitHub repository and run start.bat (Windows) or python server.py, then open http://127.0.0.1:5000.";
+}
+
+$("paste").addEventListener("click", async () => {
+  try { url.value = (await navigator.clipboard.readText()).trim(); url.focus(); }
+  catch { say("Your browser blocked pasting. Press Ctrl+V in the box instead.", "bad"); url.focus(); }
+});
+url.addEventListener("keydown", e => { if (e.key === "Enter") go.click(); });
+
+function reset() { go.disabled = false; bar.classList.remove("busy"); }
+
+async function poll(id) {
+  try {
+    const s = await (await fetch("/api/status/" + id)).json();
+    if (s.state === "error") { reset(); bar.classList.remove("on"); say(s.error || "Something went wrong.", "bad"); return; }
+    if (s.state === "done") {
+      reset(); bar.firstElementChild.style.width = "100%";
+      say("Done. Your download is starting: " + s.name, "ok");
+      const a = document.createElement("a");
+      a.href = "/api/file/" + id; a.download = s.name;
+      document.body.appendChild(a); a.click(); a.remove();
+      return;
+    }
+    if (s.percent > 0) { bar.classList.remove("busy"); bar.firstElementChild.style.width = s.percent + "%"; }
+    say(s.message + (s.percent > 0 ? " " + Math.round(s.percent) + "%" : ""));
+    setTimeout(() => poll(id), 700);
+  } catch { reset(); say("Lost connection to the server. Is it still running?", "bad"); }
+}
+
+go.addEventListener("click", async () => {
+  const link = url.value.trim();
+  if (!/^https?:\/\//i.test(link)) { say("Paste a full link that starts with https://", "bad"); url.focus(); return; }
+  go.disabled = true;
+  bar.classList.add("on", "busy"); bar.firstElementChild.style.width = "";
+  say("Getting your video ready…");
+  try {
+    const r = await fetch("/api/start", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url: link, quality: quality() })
+    });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || "Could not start the download.");
+    poll(j.id);
+  } catch (e) { reset(); bar.classList.remove("on"); say(e.message, "bad"); }
+});
+
+/* ---------- hand-drawn chalk title ---------- */
+function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+const LETTERS = {
+  D: { w: .8,  s: [[[.12,.04],[.10,.5],[.12,.96]], [[.08,.05],[.5,.02],[.88,.22],[.94,.52],[.84,.8],[.5,.97],[.1,.94]]] },
+  O: { w: .85, s: [[[.5,.03],[.15,.2],[.06,.52],[.2,.85],[.52,.97],[.85,.82],[.95,.5],[.82,.18],[.5,.03],[.3,.09]]] },
+  W: { w: 1.2, s: [[[0,.05],[.2,.96],[.5,.25],[.8,.96],[1,.04]]] },
+  N: { w: .85, s: [[[.1,.97],[.12,.04],[.88,.96],[.9,.03]]] },
+  L: { w: .7,  s: [[[.2,.03],[.18,.97],[.9,.94]]] },
+  A: { w: .95, s: [[[.04,.97],[.5,.03],[.96,.97]], [[.24,.64],[.52,.6],[.78,.66]]] }
+};
+const WORD = "DOWNLOAD";
+
+function catmull(p, n) {
+  const out = [];
+  for (let i = 0; i < p.length - 1; i++) {
+    const p0 = p[Math.max(0, i - 1)], p1 = p[i], p2 = p[i + 1], p3 = p[Math.min(p.length - 1, i + 2)];
+    for (let k = 0; k < n; k++) {
+      const t = k / n, t2 = t * t, t3 = t2 * t;
+      out.push([0, 1].map(d => .5 * ((2 * p1[d]) + (-p0[d] + p2[d]) * t + (2 * p0[d] - 5 * p1[d] + 4 * p2[d] - p3[d]) * t2 + (-p0[d] + 3 * p1[d] - 3 * p2[d] + p3[d]) * t3)));
+    }
+  }
+  out.push(p[p.length - 1]);
+  return out;
+}
+
+function drawTitle(heroW) {
+  const tc = $("tc"), rnd = mulberry32(11);
+  const Wt = Math.min(heroW - 24, 980), dp = Math.min(window.devicePixelRatio || 1, 2);
+  const m = Wt * 0.025, U = (Wt - 2 * m) / 7.84, Ht = U * 1.3;
+  const cw = Wt, ch = Ht + 2 * m + Ht * 0.12;
+  tc.style.width = cw + "px"; tc.style.height = ch + "px";
+  tc.width = Math.round(cw * dp); tc.height = Math.round(ch * dp);
+  const c = tc.getContext("2d"); c.setTransform(dp, 0, 0, dp, 0, 0); c.clearRect(0, 0, cw, ch);
+  c.fillStyle = "rgba(247,245,238,.96)";
+  const brush = Ht * 0.055;
+
+  let x = m;
+  for (const chr of WORD) {
+    const L = LETTERS[chr], lw = L.w * U;
+    const rot = (rnd() - .5) * .1, yoff = (rnd() - .5) * Ht * .07, sc = .95 + rnd() * .1;
+    const cx0 = x + lw / 2, cy0 = m + Ht * .06 + yoff + Ht / 2;
+    for (const stroke of L.s) {
+      let pts = stroke.map(([px, py]) => {
+        let X = (px - .5) * lw * sc, Y = (py - .5) * Ht * sc;
+        return [cx0 + X * Math.cos(rot) - Y * Math.sin(rot), cy0 + X * Math.sin(rot) + Y * Math.cos(rot)];
+      });
+      // overshoot at both ends, like a real marker stroke
+      const a = pts[0], b = pts[1], e = pts[pts.length - 1], f = pts[pts.length - 2];
+      pts = [[a[0] + (a[0] - b[0]) * (.05 + rnd() * .08), a[1] + (a[1] - b[1]) * (.05 + rnd() * .08)], ...pts,
+             [e[0] + (e[0] - f[0]) * (.05 + rnd() * .08), e[1] + (e[1] - f[1]) * (.05 + rnd() * .08)]];
+      const dense = catmull(pts, 16);
+      for (let pass = 0; pass < 2; pass++) {
+        const ph = [rnd() * 6, rnd() * 6, rnd() * 6, rnd() * 6], amp = Ht * (pass ? .03 : .018);
+        const r0 = brush * (pass ? .62 : 1), off = pass ? brush * .7 : 0;
+        const ox = (rnd() - .5) * 2 * off, oy = (rnd() - .5) * 2 * off;
+        c.beginPath();
+        dense.forEach((p, i) => {
+          const wx = Math.sin(i * .045 + ph[0]) * amp + Math.sin(i * .13 + ph[1]) * amp * .45;
+          const wy = Math.sin(i * .05 + ph[2]) * amp + Math.sin(i * .11 + ph[3]) * amp * .45;
+          const r = r0 * (.8 + .35 * Math.sin(i * .07 + ph[0] * 2));
+          const px = p[0] + wx + ox, py = p[1] + wy + oy;
+          c.moveTo(px + r, py); c.arc(px, py, r, 0, 6.2832);
+        });
+        c.fill();
+      }
+    }
+    x += (L.w + .12) * U;
+  }
+
+  // chalk grain: erase speckles and a few drag scratches
+  c.globalCompositeOperation = "destination-out";
+  const dots = cw * ch * .32;
+  for (let i = 0; i < dots; i++) {
+    c.fillStyle = `rgba(0,0,0,${.25 + rnd() * .75})`;
+    c.fillRect(rnd() * cw, rnd() * ch, .6 + rnd() * 1.5, .6 + rnd() * 1.5);
+  }
+  c.lineWidth = .8;
+  for (let i = 0; i < 160; i++) {
+    const sx = rnd() * cw, sy = rnd() * ch, len = 8 + rnd() * 34;
+    c.strokeStyle = `rgba(0,0,0,${.35 + rnd() * .5})`;
+    c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + len * .8, sy + len * .35 * (rnd() - .2)); c.stroke();
+  }
+  c.globalCompositeOperation = "source-over";
+
+  // soft glow under the chalk
+  try {
+    const tmp = document.createElement("canvas"); tmp.width = tc.width; tmp.height = tc.height;
+    const t2 = tmp.getContext("2d");
+    if ("filter" in t2) {
+      t2.filter = `blur(${6 * dp}px)`; t2.drawImage(tc, 0, 0);
+      c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = "destination-over"; c.globalAlpha = .4;
+      c.drawImage(tmp, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = "source-over"; c.setTransform(dp, 0, 0, dp, 0, 0);
+    }
+  } catch (e) {}
+}
+
+/* ---------- 3D particle YouTube logo that turns toward the mouse ---------- */
+(() => {
+  const hero = $("top"), cvs = $("fx"), ctx = cvs.getContext("2d"), title = $("title");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const COLORS = ["#ff2d26", "#ff5b45", "#d4150f", "#ffffff", "#cfcfd6", "#a8110c", "#5c0a08"];
+  const SIZES  = [1.9, 1.7, 1.5, 2.0, 1.6, 1.6, 1.4];
+  const ALPHA  = [1, .88, .7, 1, .75, .85, .6];
+  let W = 0, H = 0, dpr = 1, N = 0, cx = 0, cy = 0, persp = 800;
+  let PU, PV, PZ, PH, OX, OY, VX, VY, SX, SY, SF, ranges = [];
+  let mx = -9999, my = -9999, nx = 0, ny = 0, yaw = 0, pit = 0, raf = 0, started = 0, lastMove = 0;
+
+  function roundRect(c, x, y, w, h, r) {
+    c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+  }
+
+  function build() {
+    drawTitle(hero.clientWidth);
+    const rect = hero.getBoundingClientRect();
+    W = rect.width; H = rect.height; dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    cvs.width = Math.round(W * dpr); cvs.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const tr = title.getBoundingClientRect();
+    const bottom = tr.top - rect.top + tr.height * 0.5;
+    let lw = Math.min(W * 0.5, 520), lh = lw * 84 / 120;
+    const maxH = Math.max(120, bottom - 90);
+    if (lh > maxH) { lh = maxH; lw = lh * 120 / 84; }
+    cx = W / 2; cy = bottom - lh / 2; persp = lw * 2.6;
+    const D = lh * 0.17;
+
+    const mw = Math.ceil(lw), mh = Math.ceil(lh);
+    const m = document.createElement("canvas"); m.width = mw; m.height = mh;
+    const mc = m.getContext("2d", { willReadFrequently: true });
+    mc.fillStyle = "#f00"; roundRect(mc, 0, 0, mw, mh, mh * 0.27); mc.fill();
+    mc.fillStyle = "#fff"; mc.beginPath();
+    mc.moveTo(mw * .40, mh * .2857); mc.lineTo(mw * .40, mh * .7143); mc.lineTo(mw * .6833, mh * .5); mc.closePath(); mc.fill();
+    const data = mc.getImageData(0, 0, mw, mh).data;
+    const inside = (x, y) => x >= 0 && y >= 0 && x < mw && y < mh && data[(y * mw + x) * 4 + 3] >= 128;
+
+    const B = [[], [], [], [], [], [], []];
+    const step = Math.max(2.3, lw / 150);
+    for (let y = 0; y < mh; y += step) {
+      for (let x = 0; x < mw; x += step) {
+        const jx = Math.min(mw - 1, Math.max(0, Math.floor(x + (Math.random() - .5) * step)));
+        const jy = Math.min(mh - 1, Math.max(0, Math.floor(y + (Math.random() - .5) * step)));
+        if (!inside(jx, jy)) continue;
+        const u = jx - mw / 2, v = jy - mh / 2, white = data[(jy * mw + jx) * 4 + 1] > 128, fy = jy / mh;
+        if (white) {
+          B[Math.random() < .7 ? 3 : 4].push([u, v, D * 1.75 + Math.random() * D * .1]);
+          if (Math.random() < .3) B[4].push([u, v, D * (1 + Math.random() * .7)]);     // raised triangle, visible when it turns
+        } else {
+          const fade = fy > .55 ? 1 - (fy - .55) / .45 * .75 : 1;
+          if (Math.random() <= fade) {
+            const r = Math.random() + (1 - fade) * .5;
+            B[r < .35 ? 0 : r < .75 ? 1 : 2].push([u, v, D + (Math.random() - .5) * D * .15]);
+          }
+          if (Math.random() < .3) B[6].push([u, v, -D + (Math.random() - .5) * D * .15]);   // back face
+        }
+      }
+    }
+    // side walls give the slab its thickness
+    for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) {
+      if (!inside(x, y)) continue;
+      if (inside(x - 1, y) && inside(x + 1, y) && inside(x, y - 1) && inside(x, y + 1)) continue;
+      for (let k = 0; k < 3; k++) B[5].push([x - mw / 2, y - mh / 2, (Math.random() * 2 - 1) * D]);
+    }
+
+    N = B.reduce((s, b) => s + b.length, 0);
+    [PU, PV, PZ, PH, OX, OY, VX, VY, SX, SY, SF] = Array.from({ length: 11 }, () => new Float32Array(N));
+    ranges = []; let k = 0;
+    B.forEach(b => {
+      const s = k;
+      b.forEach(p => {
+        PU[k] = p[0]; PV[k] = p[1]; PZ[k] = p[2]; PH[k] = Math.random() * 6.28;
+        OX[k] = reduce ? 0 : (Math.random() - .5) * W * 1.1; OY[k] = reduce ? 0 : (Math.random() - .5) * H * 1.1;
+        k++;
+      });
+      ranges.push([s, k]);
+    });
+    started = performance.now();
+  }
+
+  function project(t) {
+    const cY = Math.cos(yaw), sY = Math.sin(yaw), cP = Math.cos(pit), sP = Math.sin(pit);
+    for (let i = 0; i < N; i++) {
+      const u = PU[i], v = PV[i], z = PZ[i];
+      const x1 = u * cY + z * sY, z1 = -u * sY + z * cY;
+      const y1 = v * cP - z1 * sP, z2 = v * sP + z1 * cP;
+      const f = persp / (persp - z2);
+      SF[i] = f;
+      SX[i] = cx + x1 * f + Math.sin(t * .9 + PH[i]) * .6;
+      SY[i] = cy + y1 * f + Math.cos(t * 1.1 + PH[i] * 1.3) * .6;
+    }
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    for (let b = 0; b < 7; b++) {
+      ctx.fillStyle = COLORS[b]; ctx.globalAlpha = ALPHA[b];
+      const s0 = SIZES[b], [a, z] = ranges[b];
+      for (let i = a; i < z; i++) { const s = s0 * SF[i]; ctx.fillRect(SX[i] + OX[i], SY[i] + OY[i], s, s); }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function frame(now) {
+    const t = (now - started) / 1000;
+    const active = mx > -9000;
+    const yawT = active ? nx * .75 : Math.sin(t * .7) * .22;
+    const pitT = active ? -ny * .45 : Math.cos(t * .55) * .08;
+    yaw += (yawT - yaw) * .07; pit += (pitT - pit) * .07;
+    project(t);
+    const R = 75, R2 = R * R, k = t < .3 ? .03 : .055;
+    for (let i = 0; i < N; i++) {
+      const dx = SX[i] + OX[i] - mx, dy = SY[i] + OY[i] - my, d2 = dx * dx + dy * dy;
+      if (d2 < R2) { const d = Math.sqrt(d2) || 1, f = (1 - d / R) * 4.5; VX[i] += dx / d * f; VY[i] += dy / d * f; }
+      VX[i] = (VX[i] - OX[i] * k) * .84; VY[i] = (VY[i] - OY[i] * k) * .84;
+      OX[i] += VX[i]; OY[i] += VY[i];
+    }
+    draw();
+    title.style.transform = `translate(${(yaw * 9).toFixed(2)}px, ${(pit * 7).toFixed(2)}px) rotate(${(yaw * -1.2).toFixed(2)}deg)`;
+    raf = requestAnimationFrame(frame);
+  }
+
+  function start() {
+    cancelAnimationFrame(raf); build();
+    if (reduce) { project(0); draw(); } else raf = requestAnimationFrame(frame);
+  }
+
+  hero.addEventListener("pointermove", e => {
+    const r = hero.getBoundingClientRect();
+    mx = e.clientX - r.left; my = e.clientY - r.top;
+    nx = (mx / W - .5) * 2; ny = (my / H - .5) * 2;
+  });
+  hero.addEventListener("pointerleave", () => { mx = my = -9999; nx = ny = 0; });
+
+  let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(start, 150); });
+  start();
+})();
+</script>
+</body>
+</html>
