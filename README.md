@@ -1,25 +1,32 @@
 # youlinkdownloader
 
-A small local website for saving videos from a link, built with Flask and yt-dlp.
+Save videos from a link. The website is the front page; the downloading is done by a small app that runs on your own computer.
 
 > Only download videos you have the right to. Respect copyright and the terms of the sites you use.
 
-## How it works
+## Use it (Windows)
 
-The page (`index.html`) talks to a small Python server (`server.py`) running on **your own computer**. The server uses yt-dlp to fetch the video and your browser saves it.
+1. Open the website (the GitHub Pages link for this repo) and press **Get the app**, or go to **Releases** and download `youlinkdownloader.exe`.
+2. Double-click it. Windows may warn that it protected your PC because the app isn't code-signed: click **More info**, then **Run anyway**.
+3. Your browser opens on the downloader. Paste a link, pick a quality, press Download. Keep the black window open while you use it.
 
-GitHub Pages can only host static files, so the public page shows the interface but cannot download anything by itself. To download, run the app locally.
+For best results, also install [ffmpeg](https://ffmpeg.org/) (HD video and MP3) and [Deno](https://deno.com/) (needed for many YouTube videos).
 
-## Run it
+## Run from source (any OS)
 
-1. Install [Python](https://www.python.org/downloads/) (tick "Add to PATH").
-2. Optional but recommended: install [ffmpeg](https://ffmpeg.org/) (HD video and MP3) and [Deno](https://deno.com/) (needed for many YouTube videos).
-3. Windows: double-click `start.bat`.
-   Any OS: `pip install -r requirements.txt` then `python server.py`.
-4. Your browser opens at http://127.0.0.1:5000.
+```
+pip install -r requirements.txt
+python server.py
+```
+
+Then open http://127.0.0.1:5000. On Windows you can double-click `start.bat` instead.
+
+## How the .exe is built
+
+`.github/workflows/build.yml` builds `youlinkdownloader.exe` with PyInstaller on GitHub and attaches it to the **latest** release every time you push to `main`.
 
 ## Files
 
-- `index.html` – the interface
+- `index.html` – the interface (also the GitHub Pages front page)
 - `server.py` – the local download server
-- `start.bat` – Windows one-click launcher
+- `start.bat` – Windows launcher for running from source

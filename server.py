@@ -11,6 +11,7 @@ Your browser opens at http://127.0.0.1:5000
 """
 import re
 import shutil
+import sys
 import tempfile
 import threading
 import time
@@ -25,7 +26,8 @@ try:
 except ImportError:
     raise SystemExit("Missing dependency. Run:  pip install flask yt-dlp")
 
-BASE = Path(__file__).resolve().parent
+# When packaged as an .exe, index.html is unpacked into sys._MEIPASS.
+BASE = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
 WORK = Path(tempfile.gettempdir()) / "ytsite_downloads"
 WORK.mkdir(exist_ok=True)
 
